@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<knxServer name="maison-knx" friendlyName="Maison KNX local" appData=".calimero">
+  <serviceContainer activate="true" routing="false" networkMonitoring="false"
+                    udpPort="3671" netif="loopback_0">
+    <knxAddress type="individual">1.1.0</knxAddress>
+    <knxSubnet type="emulate">maison</knxSubnet>
+    <additionalAddresses>
+      <knxAddress type="individual">1.1.250</knxAddress>
+      <knxAddress type="individual">1.1.251</knxAddress>
+    </additionalAddresses>
+  </serviceContainer>
+</knxServer>

@@ -1,0 +1,534 @@
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f0;color:#193e37;font:16px "Segoe UI",Arial,sans-serif}header{background:#173f36;color:#fff;padding:32px max(5vw,18px)}header small{letter-spacing:.13em;color:#c4ddbd}h1{font-size:clamp(32px,5vw,58px);margin:12px 0}header p{margin:0;color:#d8e8dc}main{max-width:1160px;margin:auto;padding:24px 20px}nav{display:flex;flex-wrap:wrap;gap:8px}button,select{font:inherit;border:1px solid #9cb6a8;background:white;color:#194137;border-radius:8px;padding:9px 15px;cursor:pointer}button[aria-pressed=true]{background:#215445;color:white}button:focus-visible,select:focus-visible{outline:3px solid #ad701a}.toolbar{margin:20px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px}article,details{background:white;border:1px solid #d4dfd4;border-radius:12px;padding:20px}article h2{font-size:20px;margin:0 0 15px}article strong{font-size:26px;display:block;margin-bottom:6px}article p{margin-bottom:4px}small{color:#48685d}details{margin-top:18px;overflow:auto}summary{cursor:pointer;font-weight:650}table{border-collapse:collapse;width:100%;margin-top:15px}td,th{text-align:left;border-bottom:1px solid #e4eae3;padding:9px;font-size:14px}.notice{font-size:14px;color:#704311}#status{font-weight:600}article .unknown{font-size:18px;color:#63786f}.room-card{min-height:220px;position:relative}.room-card .reading{font-size:32px;color:#173f36}.room-card .sub-reading{font-size:14px;color:#48685d}.room-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px}.room-controls button{padding:8px 12px}.room-controls .primary{background:#215445;color:white}.room-controls .setpoint{font-weight:650;min-width:76px;text-align:center}.lamp-indicator{height:72px;display:flex;align-items:center;justify-content:center;margin:2px 0 10px}.bulb{position:relative;width:38px;height:42px;border:2px solid #80968b;border-radius:50% 50% 44% 44%;background:#dce4df;transition:background .25s,box-shadow .25s}.bulb:after{content:"";position:absolute;left:9px;bottom:-9px;width:16px;height:11px;border-radius:2px 2px 4px 4px;background:#a6b5ad;border:2px solid #80968b;border-top:0}.lamp-indicator.on .bulb{background:#ffdf71;box-shadow:0 0 12px 6px rgba(255,199,61,.55),0 0 28px rgba(255,199,61,.75)}.lamp-indicator.off .bulb{background:#dce4df}.window-view{height:118px;width:86px;margin:4px 0 12px;position:relative;border:6px solid #d4e5e9;border-bottom:10px solid #9ab5ad;background:linear-gradient(180deg,#c8e7f2,#f8e6ae);overflow:hidden}.window-view:before{content:"";position:absolute;z-index:2;left:0;right:0;top:0;height:5px;background:#536e63}.window-view:after{content:"";position:absolute;inset:0 0 auto;width:100%;height:var(--shade,0%);background:repeating-linear-gradient(0deg,#678c7e 0 8px,#7fa08d 8px 11px);transition:height .6s ease}.heat-state{display:inline-block;border-radius:20px;padding:4px 9px;background:#edf3ee;font-size:13px;margin-top:8px}.heat-state.on{background:#fff0d6;color:#80520d}.feedback{min-height:22px;color:#215445;font-size:14px}.live-warning{background:#fff5df;border:1px solid #e7cd92;border-radius:8px;padding:10px 12px;color:#704311;font-size:14px}.virtual-banner{background:#e8f3e8;border:1px solid #a9c8ac;border-radius:8px;padding:10px 12px;color:#214f35;font-size:14px}.virtual-global{margin:12px 0}.virtual-card{min-height:290px}.pushbutton{background:#eef3ed;border:2px solid #82988c;box-shadow:0 3px 0 #82988c;min-width:145px}.pushbutton:active{transform:translateY(2px);box-shadow:0 1px 0 #82988c}.virtual-status{margin:8px 0 2px;font-weight:600}.virtual-muted{font-size:13px;color:#61776d}.virtual-countdown{font-variant-numeric:tabular-nums;color:#704311}.valve-track{height:12px;background:#e4ebe5;border-radius:8px;overflow:hidden;margin:8px 0}.valve-fill{height:100%;background:#df9e36;transition:width .5s ease}.thermal-note{background:#fff5df;border-radius:7px;padding:8px 10px;font-size:13px;color:#704311}.journal{margin-top:22px}.journal h2{font-size:21px}.journal table{min-width:650px}.journal-time{font-variant-numeric:tabular-nums;white-space:nowrap}.virtual-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+</style>
+<style>.gas-alarm{color:#9c2c25}.gas-card ol{padding-left:1.4rem}.gas-card li{margin:.4rem 0}</style>
+<header><small>MAISON KNX</small><h1>Supervision de la maison</h1><p>Éclairage, volets, chauffage et détection de gaz · 16 participants sur la ligne 1.1</p></header>
+<main>
+<nav aria-label="Installations"></nav>
+<div class="toolbar"><label>Source <select id="source"><option value="project">Configuration ETS</option><option value="demo">Démonstration simulée</option><option value="virtual">Maquette virtuelle</option></select></label><button id="next" hidden>Simuler un changement</button><span id="status" role="status"></span></div>
+<p class="live-warning" id="live-warning" hidden>Bus KNX en lecture seule : seuls les télégrammes reçus sont affichés. Aucun ordre n’est envoyé.</p>
+<p class="virtual-banner" id="virtual-banner" hidden>Maquette virtuelle — simulation locale uniquement. Les télégrammes affichés ne sont pas envoyés sur le bus KNX.</p>
+<div class="virtual-global virtual-controls" id="virtual-global" hidden></div>
+<section class="cards" id="cards"></section><p class="notice" id="notice"></p><p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+<section class="journal" id="journal" hidden><h2>Journal des télégrammes simulés</h2><p class="virtual-muted">Les commandes et retours ci-dessous sont locaux et ne transitent pas sur le bus.</p><table><thead><tr><th>Heure</th><th>Pièce</th><th>Adresse de groupe</th><th>Fonction</th><th>Valeur</th></tr></thead><tbody id="journal-rows"></tbody></table></section>
+<details><summary>Adresses et objets associés</summary><table><thead><tr><th>Groupe</th><th>Fonction</th><th>Participant · objet</th><th>Dernière valeur</th></tr></thead><tbody id="rows"></tbody></table></details>
+<details><summary>Configurer les liaisons dans ETS 5</summary>
+<ol>
+<li>Fais une copie de sauvegarde de chacun des quatre projets ETS. Garde-les séparés : le tableau de bord les supervise sur le même bus, il ne les fusionne pas.</li>
+<li>Dans <b>Adresses de groupe</b>, vérifie les adresses et les DPT ci-dessous. Dans la vue des objets de communication de chaque participant, associe l’adresse au bon objet (commande sur l’objet d’entrée, retour sur l’objet d’état). Les deux objets qui échangent une valeur doivent avoir un DPT compatible.</li>
+<li><b>Éclairage — DPT 1.001 :</b> Cuisine commande <code>0/0/1</code>, état <code>0/0/2</code> ; WC <code>0/1/0</code> et <code>0/1/1</code> ; Salon <code>0/2/0</code> et <code>0/2/1</code> ; Chambre <code>0/3/0</code> et <code>0/3/1</code> ; Véranda <code>0/4/0</code> et <code>0/4/1</code>. Relie le poussoir et l’entrée de commutation de l’actionneur au groupe « commande », puis l’objet « Status switching » de l’actionneur au groupe « état ». Pour voir l’état sans actionner le poussoir, active aussi les indicateurs de communication/transmission de l’objet d’état si l’actionneur les propose.</li>
+<li><b>WC — liaison confirmée dans l’export corrigé :</b> sur le participant <code>1.1.1</code>, l’objet 26 « A-2, Switching » est lié à <code>0/1/0</code> (commande) et l’objet 32 « A-2, Status switching » à <code>0/1/1</code> (état), tous deux en DPT 1.001. La carte affiche uniquement le retour <code>0/1/1</code>.</li>
+<li><b>Volets :</b> pour chaque volet <code>x = 0…3</code>, <code>1/x/0</code> est Montée/Descente (DPT 1.008), <code>1/x/2</code> la consigne de position (DPT 5.001) et <code>1/x/3</code> le retour de position (DPT 5.001). L’export appelle <code>1/x/1</code> « Arrêt » mais lui attribue DPT 1.009 (Open/Close) : vérifie la fonction et le DPT réellement attendus par l’actionneur avant d’utiliser ce groupe comme arrêt.</li>
+<li><b>Chauffage :</b> pour <code>x = 0…2</code> (Chambre, Salon, Cuisine), <code>2/x/0</code> commande de sortie (DPT 5.001), <code>2/x/1</code> température mesurée (DPT 9.001), <code>2/x/2</code> consigne (DPT 9.001), <code>2/x/3</code> retour de sortie (DPT 5.001) et <code>2/x/4</code> retour de consigne (DPT 9.001). Relie chaque valeur au capteur, thermostat ou actionneur correspondant.</li>
+<li>Après vérification, télécharge l’application ETS dans les participants concernés. Teste d’abord un seul circuit et confirme son retour d’état ; ensuite lance <b>Demarrer.cmd</b> sur le PC relié à la passerelle KNX/IP.</li>
+</ol>
+</details>
+<details><summary>Utiliser la maquette virtuelle</summary><ol><li>Ouvre simplement <b>Interface.html</b> dans ton navigateur, puis choisis <b>Maquette virtuelle</b> dans « Source ». Aucun serveur ni passerelle n’est nécessaire.</li><li>Dans <b>Éclairage</b>, appuie sur le poussoir : le journal montre la commande puis le retour de l’actionneur. Les lampes s’éteignent automatiquement après deux minutes.</li><li>Dans <b>Volets</b>, utilise Monter, Descendre et Arrêter, ou les commandes générales. La position et son retour évoluent progressivement.</li><li>Dans <b>Chauffage</b>, règle la consigne avec +/−. L’ouverture de vanne et la température évoluent selon un modèle thermique simplifié.</li></ol><p>Cette simulation locale ne transmet aucun télégramme sur le bus KNX. En quittant la source, ses minuteries sont suspendues et les volets s’arrêtent sur place ; les minuteries reprennent à la réouverture de la maquette.</p></details>
+<details><summary>Comment afficher les résultats réels ?</summary><p>Sur le PC relié à la maquette, extrais tout le ZIP puis lance <b>Demarrer.cmd</b>. Python 3.10 ou supérieur et une interface KNX/IP avec tunnel UDP disponible sont nécessaires. La passerelle locale utilise 127.0.0.1 par défaut. Pour une autre passerelle, passe son IPv4 en argument à Demarrer.cmd, puis sélectionne <b>Bus KNX · direct</b>. Ce mode est en lecture seule : il affiche uniquement les télégrammes reçus ; utilise les poussoirs et thermostats de la maquette programmée pour provoquer des changements.</p></details>
+</main>
+<script>
+const points={"0/0/1":{"name":"Cuisine – Commande éclairage","links":[["1.1.1","O-3_R-2"],["1.1.2","O-21_R-41"],["1.1.2","O-26_R-110"]],"dpt":"DPST-1-1"},"0/0/2":{"name":"Cuisine – État éclairage","links":[["1.1.1","O-13_R-12"]],"dpt":"DPST-1-1"},"0/1/0":{"name":"– WC – Commande éclairage","links":[["1.1.1","O-26_R-25"],["1.1.2","O-31_R-291"],["1.1.2","O-36_R-360"]],"dpt":"DPST-1-1"},"0/1/1":{"name":"WC – État éclairage","links":[["1.1.1","O-32_R-31"]],"dpt":"DPST-1-1"},"0/2/0":{"name":"Salon – Commande éclairage","links":[["1.1.1","O-43_R-42"],["1.1.7","O-21_R-41"],["1.1.7","O-26_R-110"]],"dpt":"DPST-1-1"},"0/2/1":{"name":"Salon – État éclairage","links":[["1.1.1","O-49_R-48"]],"dpt":"DPST-1-1"},"0/3/0":{"name":"Chambre – Commande éclairage","links":[["1.1.7","O-31_R-291"],["1.1.7","O-36_R-360"],["1.1.6","O-3_R-2"]],"dpt":"DPST-1-1"},"0/3/1":{"name":"Chambre – État éclairage","links":[["1.1.6","O-13_R-12"]],"dpt":"DPST-1-1"},"0/4/0":{"name":"Véranda – Commande éclairage","links":[["1.1.6","O-26_R-25"],["1.1.8","O-21_R-41"],["1.1.8","O-26_R-110"]],"dpt":"DPST-1-1"},"0/4/1":{"name":"Véranda – État éclairage","links":[["1.1.6","O-32_R-31"]],"dpt":"DPST-1-1"},"2/0/0":{"name":"Commande chauffage","links":[["1.1.4","O-132_R-21860"],["1.1.5","O-4_R-4"]],"dpt":"DPST-5-1"},"2/0/1":{"name":"Température mesurée","links":[["1.1.4","O-102_R-21858"]],"dpt":"DPST-9-1"},"2/0/2":{"name":"Commande de consigne","links":[["1.1.4","O-113_R-4"]],"dpt":"DPST-9-1"},"2/0/3":{"name":"Retour chauffage","links":[["1.1.5","O-7_R-7"]],"dpt":"DPST-5-1"},"2/0/4":{"name":"Retour de consigne","links":[["1.1.4","O-115_R-6"]],"dpt":"DPST-9-1"},"2/1/0":{"name":"Commande chauffage","links":[["1.1.13","O-132_R-21860"],["1.1.5","O-11_R-11"]],"dpt":"DPST-5-1"},"2/1/1":{"name":"Température mesurée","links":[["1.1.13","O-102_R-21858"]],"dpt":"DPST-9-1"},"2/1/2":{"name":"Commande de consigne","links":[["1.1.13","O-113_R-4"]],"dpt":"DPST-9-1"},"2/1/3":{"name":"Retour chauffage","links":[["1.1.5","O-14_R-14"]],"dpt":"DPST-5-1"},"2/1/4":{"name":"Retour de consigne","links":[["1.1.13","O-115_R-6"]],"dpt":"DPST-9-1"},"2/2/0":{"name":"Commande chauffage","links":[["1.1.14","O-132_R-21860"],["1.1.15","O-4_R-4"]],"dpt":"DPST-5-1"},"2/2/1":{"name":"Température mesurée","links":[["1.1.14","O-102_R-21858"]],"dpt":"DPST-9-1"},"2/2/2":{"name":"Commande de consigne","links":[["1.1.14","O-113_R-4"]],"dpt":"DPST-9-1"},"2/2/3":{"name":"Retour chauffage","links":[["1.1.15","O-7_R-7"]],"dpt":"DPST-5-1"},"2/2/4":{"name":"Retour de consigne","links":[["1.1.14","O-115_R-6"]],"dpt":"DPST-9-1"},"2/3/0":{"name":" Mode économie général","links":[["1.1.4","O-127_R-11"],["1.1.13","O-127_R-11"],["1.1.14","O-127_R-11"]],"dpt":"DPST-1-2"},"1/0/0":{"name":" Montée/Descente","links":[["1.1.3","O-16_R-16"],["1.1.10","O-21_R-183"]],"dpt":"DPST-1-8"},"1/0/1":{"name":"Arrêt","links":[["1.1.3","O-17_R-18"],["1.1.10","O-22_R-184"]],"dpt":"DPST-1-9"},"1/0/2":{"name":" Commande de position","links":[["1.1.3","O-13_R-13"]],"dpt":"DPST-5-1"},"1/0/3":{"name":" Retour de position","links":[["1.1.3","O-21_R-23"]],"dpt":"DPST-5-1"},"1/0/4":{"name":" Position haute","links":[["1.1.3","O-23_R-25"]],"dpt":"DPST-1-2"},"1/0/5":{"name":" Position basse","links":[["1.1.3","O-24_R-26"]],"dpt":"DPST-1-2"},"1/1/0":{"name":" Montée/Descente","links":[["1.1.3","O-40_R-42"],["1.1.11","O-21_R-183"]],"dpt":"DPST-1-8"},"1/1/1":{"name":"Arrêt","links":[["1.1.3","O-41_R-44"],["1.1.11","O-22_R-184"]],"dpt":"DPST-1-9"},"1/1/2":{"name":" Commande de position","links":[["1.1.3","O-37_R-39"]],"dpt":"DPST-5-1"},"1/1/3":{"name":" Retour de position","links":[["1.1.3","O-45_R-49"]],"dpt":"DPST-5-1"},"1/1/4":{"name":" Position haute","links":[["1.1.3","O-47_R-51"]],"dpt":"DPST-1-2"},"1/1/5":{"name":" Position basse","links":[["1.1.3","O-48_R-52"]],"dpt":"DPST-1-2"},"1/2/0":{"name":" Montée/Descente","links":[["1.1.9","O-16_R-16"],["1.1.11","O-31_R-433"]],"dpt":"DPST-1-8"},"1/2/1":{"name":"Arrêt","links":[["1.1.9","O-17_R-18"],["1.1.11","O-32_R-434"]],"dpt":"DPST-1-9"},"1/2/2":{"name":" Commande de position","links":[["1.1.9","O-13_R-13"]],"dpt":"DPST-5-1"},"1/2/3":{"name":" Retour de position","links":[["1.1.9","O-21_R-23"]],"dpt":"DPST-5-1"},"1/2/4":{"name":" Position haute","links":[["1.1.9","O-23_R-25"]],"dpt":"DPST-1-2"},"1/2/5":{"name":" Position basse","links":[["1.1.9","O-24_R-26"]],"dpt":"DPST-1-2"},"1/3/0":{"name":" Montée/Descente","links":[["1.1.9","O-40_R-42"],["1.1.12","O-21_R-183"]],"dpt":"DPST-1-8"},"1/3/1":{"name":"Arrêt","links":[["1.1.9","O-41_R-44"],["1.1.12","O-22_R-184"]],"dpt":"DPST-1-9"},"1/3/2":{"name":" Commande de position","links":[["1.1.9","O-37_R-39"]],"dpt":"DPST-5-1"},"1/3/3":{"name":" Retour de position","links":[["1.1.9","O-45_R-49"]],"dpt":"DPST-5-1"},"1/3/4":{"name":" Position haute","links":[["1.1.9","O-47_R-51"]],"dpt":"DPST-1-2"},"1/3/5":{"name":" Position basse","links":[["1.1.9","O-48_R-52"]],"dpt":"DPST-1-2"},"1/4/0":{"name":" Tous les volets – Montée/Descente","links":[["1.1.3","O-16_R-16"],["1.1.3","O-40_R-42"],["1.1.9","O-16_R-16"],["1.1.9","O-40_R-42"],["1.1.12","O-31_R-433"]],"dpt":"DPST-1-8"},"1/4/1":{"name":" Tous les volets – Arrêt","links":[["1.1.3","O-17_R-18"],["1.1.3","O-41_R-44"],["1.1.9","O-17_R-18"],["1.1.9","O-41_R-44"],["1.1.12","O-32_R-434"]],"dpt":"DPST-1-9"}};
+const sections=['Éclairage','Volets','Chauffage','Gaz'];
+const rooms=[['Cuisine','WC','Salon','Chambre','Véranda'],['Cuisine','Salon · volet 1','Salon · volet 2','Chambre'],['Chambre','Salon','Cuisine']];
+const gasAddress='3/0/0';
+points[gasAddress]={"name":"Alarme fuite de gaz","links":[["1.1.16","O-21_R-41"]],"dpt":"DPST-1-1","room":"Chaufferie","manufacturer":"Siemens","objectName":"Canal A, état","format":"switch, 1 bit"};
+let gas={incident:null,history:[]}, gasPending=false, gasError='';
+const byId=id=>document.getElementById(id);
+let tab=0,step=0,values={},liveStatus='Connexion au service local…';
+const source=byId('source');
+if(location.protocol==='http:'){source.add(new Option('Bus KNX · direct','live'));source.value='live'}
+const virtual={
+ active:false,
+ lights:rooms[0].map(()=>({on:false,pending:false,remainingMs:0,expiresAt:null,expiryHandle:null})),
+ shutters:rooms[1].map(()=>({position:0,direction:null,lastReported:0,lastUpdate:0})),
+ heating:[{temperature:19.5,setpoint:19.5,valve:0,pending:false,lastReported:19.5},
+          {temperature:19.5,setpoint:19.5,valve:0,pending:false,lastReported:19.5},
+          {temperature:20,setpoint:20,valve:0,pending:false,lastReported:20}],
+ log:[],timeouts:new Set(),lightInterval:null,shutterInterval:null,heatingInterval:null
+};
+const occupancy={away:false,departure:null};
+function depart(){
+ occupancy.away=true;
+ occupancy.departure={lights:new Set(),shutters:new Set()};
+ logTelegram('Toutes pièces','2/3/0','Mode économie général','1 · Absence');
+ virtual.lights.forEach((_,index)=>pressLight(index,false));
+ moveAllShutters('down');
+ virtual.heating.forEach((_,index)=>updateValve(index,true));
+ render()
+}
+function el(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
+function makeButton(label,action,className){
+ const button=el('button',label);if(className)button.className=className;button.onclick=action;return button
+}
+function formatNumber(number,digits=0){return Number(number).toLocaleString('fr-FR',{minimumFractionDigits:digits,maximumFractionDigits:digits})}
+function lightAddresses(index){return{command:index===0?'0/0/1':'0/'+index+'/0',status:index===0?'0/0/2':'0/'+index+'/1'}}
+function logTelegram(room,address,func,value){
+ if(occupancy.departure&&value.startsWith('0 · Éteint')&&virtual.lights.some((_,i)=>lightAddresses(i).status===address))occupancy.departure.lights.add(address);
+ if(occupancy.departure&&/^1\/[0-3]\/3$/.test(address)&&value==='100 % fermé'&&func==='Retour de position final')occupancy.departure.shutters.add(address);
+ const balance=byId('departure-balance');
+ if(balance&&occupancy.departure)balance.textContent=departureBalance();
+ virtual.log.push({time:new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}),room,address,func,value});
+ if(virtual.log.length>150)virtual.log.shift();
+ if(virtual.active&&source.value==='virtual')renderVirtualJournal()
+}
+function setVirtualTimeout(callback,delay){
+ const handle=setTimeout(()=>{virtual.timeouts.delete(handle);if(virtual.active&&source.value==='virtual')callback()},delay);
+ virtual.timeouts.add(handle);return handle
+}
+function virtualValue(address){
+ for(let index=0;index<virtual.lights.length;index++){
+  const groups=lightAddresses(index);
+  if(address===groups.command||address===groups.status)return Number(virtual.lights[index].on)
+ }
+ let match=address.match(/^1\/([0-3])\/([0-3])$/);
+ if(match){
+  const shutter=virtual.shutters[Number(match[1])],object=Number(match[2]);
+  if(object===0&&shutter.direction)return Number(shutter.direction==='down');
+  if(object===3)return shutter.position;
+ }
+ if(address==='1/4/0')return undefined;
+ match=address.match(/^2\/([0-2])\/([0-4])$/);
+ if(match){
+  const heat=virtual.heating[Number(match[1])],object=Number(match[2]);
+  if(object===0||object===3)return heat.valve;
+  if(object===1)return heat.temperature;
+  if(object===2||object===4)return heat.setpoint;
+ }
+ return undefined
+}
+function value(a){
+ const v=source.value==='virtual'?virtualValue(a):values[a];if(v===undefined)return 'En attente';
+ const d=points[a].dpt;
+ if(a===gasAddress)return v?'Alarme active':'Aucune alarme signalée';
+ if(d==='DPST-1-1')return v?'Allumé':'Éteint';
+ if(d==='DPST-1-8')return v?'Descente':'Montée';
+ if(d==='DPST-1-9')return 'Arrêt ('+v+')';
+ if(d==='DPST-1-2')return v?'Actif':'Inactif';
+ return Number(v).toLocaleString('fr-FR',{maximumFractionDigits:1})+(d==='DPST-9-1'?' °C':' %')
+}
+function render(){
+ const mode=source.value;byId('next').hidden=mode!=='demo';
+ byId('status').textContent=mode==='live'?liveStatus:mode==='demo'?'Valeurs simulées · scénario '+(step+1):mode==='virtual'?'Simulation locale · aucun échange avec le bus':'Configuration des quatre exports · hors ligne';
+ byId('live-warning').hidden=mode!=='live';byId('virtual-banner').hidden=mode!=='virtual';
+ byId('journal').hidden=mode!=='virtual';byId('virtual-global').hidden=mode!=='virtual'||tab===3;
+ byId('notice').textContent='';
+ const cards=byId('cards');
+ if(tab===3){
+  renderGas(cards);
+  byId('journal').hidden=true;
+  document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
+  renderRows();return
+ }
+ cards.replaceChildren();
+ cards.removeAttribute('data-gas-view');
+ if(mode==='virtual'){
+  renderVirtualCards(cards);renderVirtualJournal();renderVirtualGlobal();
+  renderRows();document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));return
+ }
+ rooms[tab].forEach((room,i)=>{
+ const prefix=tab+'/'+i+'/';
+ const a=prefix+(tab===0?(i===0?2:1):tab===1?3:1);
+ const card=el('article','');card.className='room-card';card.append(el('h2',room));
+ if(tab===0){
+  const val=el('strong',value(a));if(values[a]===undefined)val.className='unknown';
+  const lamp=el('div','');lamp.className='lamp-indicator '+(values[a]===undefined?'unknown':values[a]?'on':'off');
+  lamp.setAttribute('role','img');lamp.setAttribute('aria-label',values[a]===undefined?'État de la lampe en attente':values[a]?'Lampe allumée':'Lampe éteinte');
+  const bulb=el('span','');bulb.className='bulb';lamp.append(bulb);
+  card.append(lamp,val,el('small','État éclairage · '+a));
+  if(mode==='demo'){
+   const controls=el('div','');controls.className='room-controls';
+   const button=el('button',values[a]===1?'Éteindre':'Allumer');button.className='primary';
+   button.onclick=()=>simulateCommand(prefix+(i===0?'1':'0'),values[a]!==1,'Éclairage');
+   controls.append(button);card.append(controls);
+  }
+ }else if(tab===1){
+  const position=values[a];
+  const windowView=el('div','');windowView.className='window-view';
+  windowView.style.setProperty('--shade',(position===undefined?50:position)+'%');
+  if(position===undefined)windowView.style.opacity='.55';
+  card.append(windowView,el('strong',value(a)),el('small','Position · '+a));
+  if(mode==='demo'){
+   const controls=el('div','');controls.className='room-controls';
+   const up=el('button','Monter');up.onclick=()=>simulateCommand(prefix+'0',false,'Volet');
+   const down=el('button','Descendre');down.className='primary';down.onclick=()=>simulateCommand(prefix+'0',true,'Volet');
+   controls.append(up,down);card.append(controls);
+  }
+ }else{
+  const measured=values[a]===undefined?'En attente':Number(values[a]).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1})+' °C';
+  const val=el('strong',measured);val.className='reading';card.append(val,el('small','Température mesurée · '+a));
+  const setpoint=prefix+'4',setpointCommand=prefix+'2';
+  card.append(el('p','Consigne effective · '+value(setpoint)),el('p','Retour vanne · '+value(prefix+'3')));
+  if(mode==='demo'){
+   const controls=el('div','');controls.className='room-controls';
+   const target=Number(values[setpoint]);const targetValue=Number.isFinite(target)?target:20;
+   const lower=el('button','−');lower.setAttribute('aria-label','Diminuer la consigne');lower.onclick=()=>simulateCommand(setpointCommand,Math.max(15,targetValue-.5),'Chauffage');
+   const targetLabel=el('span',targetValue.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1})+' °C');targetLabel.className='setpoint';
+   const raise=el('button','+');raise.setAttribute('aria-label','Augmenter la consigne');raise.onclick=()=>simulateCommand(setpointCommand,Math.min(30,targetValue+.5),'Chauffage');
+   controls.append(lower,targetLabel,raise);card.append(controls);
+  }
+  const output=Number(values[prefix+'3']);
+  const heating=el('span',output>0?'Chauffage actif':output===0?'Chauffage arrêté':'État chauffage en attente');
+  heating.className='heat-state'+(output>0?' on':'');card.append(heating);
+  if(mode==='demo'){
+   const powerButton=el('button',output>0?'Arrêter le chauffage':'Activer le chauffage');
+   powerButton.onclick=()=>simulateCommand(prefix+'0',output>0?0:100,'Chauffage');
+   const powerControls=el('div','');powerControls.className='room-controls';powerButton.className='primary';powerControls.append(powerButton);card.append(powerControls);
+  }
+ }
+ cards.append(card)
+ });
+ renderRows();
+ document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===tab))
+}
+function gasTime(timestamp){return new Date(timestamp).toLocaleString('fr-FR')}
+
+async function acknowledgeGas(number){
+ gasPending=true;gasError='';render();
+ try{
+  const response=await fetch('/api/gaz/acquitter',{
+   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(number)
+  });
+  if(!response.ok)throw Error();
+ }catch{gasError='Acquittement indisponible. Vérifie l’état de l’alarme et réessaie.'}
+ finally{gasPending=false;await poll();render()}
+}
+
+function renderGas(cards){
+ const direct=source.value==='live';
+ const value=direct?values[gasAddress]:undefined;
+ const active=value===1, incident=active?gas.incident:null;
+ const history=direct?gas.history:[];
+ const view=JSON.stringify([value,incident,history,direct,gasPending,gasError]);
+ if(cards.dataset.gasView===view)return;
+ cards.dataset.gasView=view;
+ const card=el('article','');card.className='room-card gas-card';
+ card.append(el('h2','Local chaudière'));
+ const status=el('strong',active?'Alarme gaz active – Local chaudière':value===0?'Aucune alarme signalée':'État inconnu');
+ status.setAttribute('role','status');
+ if(active)status.className='gas-alarm';
+ const point=points[gasAddress];
+ const [[address,objectRef]]=point.links;
+ const objectNumber=objectRef.split('_')[0].slice(2);
+ card.append(status,el('small',point.room+' · '+gasAddress+' · '+point.manufacturer+' '+address+
+  ' · Objet '+objectNumber+' « '+point.objectName+' » · DPT 1.001 ('+point.format+')'));
+ if(!direct)card.append(el('p','Sélectionne « Bus KNX · direct » pour recevoir le signal.'));
+ if(incident){
+  card.append(el('p','Déclenchement · '+gasTime(incident.started)));
+  if(incident.acknowledged)card.append(el('p','Prise en compte · '+gasTime(incident.acknowledged)));
+  else{
+   const button=makeButton('Acquitter',()=>acknowledgeGas(incident.id));
+   button.disabled=gasPending;card.append(button);
+  }
+  if(gasError)card.append(el('p',gasError));
+ }
+ card.append(el('h3','Historique des alarmes'));
+ if(!history.length)card.append(el('p','Aucun événement enregistré.'));
+ else{
+  const log=el('ol','');
+  for(const entry of history.slice().reverse()){
+   log.append(el('li',gasTime(entry.time)+' · '+entry.event+' · Incident '+entry.incident));
+  }
+  card.append(log);
+ }
+ cards.replaceChildren(card);
+}
+
+function renderRows(){
+ byId('rows').replaceChildren();
+ for(const [a,p] of Object.entries(points).filter(([a])=>Number(a[0])===tab).sort(([a],[b])=>a.localeCompare(b,undefined,{numeric:true}))){
+ const tr=el('tr','');for(const t of [a,p.name,p.links.map(([dev,obj])=>dev+' · '+obj.split('_')[0].slice(2)).join(' / ')||'Aucun objet associé',value(a)])tr.append(el('td',t));byId('rows').append(tr)
+ }
+}
+function renderVirtualCards(cards){
+ rooms[tab].forEach((room,index)=>{
+  const card=el('article','');card.className='room-card virtual-card';card.append(el('h2',room));
+  if(tab===0){
+   const light=virtual.lights[index],addresses=lightAddresses(index);
+   card.dataset.lightIndex=String(index);
+   const lamp=el('div','');lamp.className='lamp-indicator '+(light.on?'on':'off');lamp.setAttribute('role','img');lamp.setAttribute('aria-label',light.on?'Lampe allumée':'Lampe éteinte');
+   const bulb=el('span','');bulb.className='bulb';lamp.append(bulb);
+   const state=el('strong',light.on?'Allumé':'Éteint');state.className='virtual-light-state';
+   card.append(lamp,state,el('small','Retour de l’actionneur · '+addresses.status));
+   const controls=el('div','');controls.className='room-controls';
+   const push=makeButton(light.pending?'Actionneur…':'Poussoir · '+(light.on?'Éteindre':'Allumer'),()=>pressLight(index),'pushbutton');
+   push.disabled=light.pending;push.setAttribute('aria-label','Appuyer sur le poussoir '+room);controls.append(push);card.append(controls);
+   const remaining=light.expiresAt?Math.max(0,light.expiresAt-Date.now()):light.remainingMs;
+   const countdown=light.on?el('p','Extinction automatique dans '+formatCountdown(remaining)) :el('p','Temporisation inactive');
+   countdown.className='virtual-countdown';
+   card.append(countdown,el('small','Commande poussoir · '+addresses.command+' · temporisation 2 min'));
+  }else if(tab===1){
+   const shutter=virtual.shutters[index];card.dataset.shutterIndex=String(index);
+   const windowView=el('div','');windowView.className='window-view';windowView.style.setProperty('--shade',shutter.position+'%');
+   const position=el('strong','Fermeture : '+formatNumber(shutter.position)+' %');position.className='virtual-position';
+   const motion=el('p',shutter.direction?(shutter.direction==='down'?'Descente en cours':'Montée en cours'):'À l’arrêt');motion.className='virtual-motion';
+   card.append(windowView,position,el('small','Retour de position · 1/'+index+'/3'),motion);
+   const controls=el('div','');controls.className='room-controls';
+   controls.append(makeButton('Monter',()=>startShutter(index,'up')),makeButton('Descendre',()=>startShutter(index,'down'),'primary'),makeButton('Arrêter',()=>stopShutter(index)));
+   card.append(controls)
+  }else{
+   const heat=virtual.heating[index];card.dataset.heatIndex=String(index);
+   const temp=el('strong',formatNumber(heat.temperature,1)+' °C');temp.className='reading virtual-temperature';
+   card.append(temp,el('small','Température mesurée · 2/'+index+'/1'));
+   const setpoint=el('p','Consigne · '+formatNumber(heat.setpoint,1)+' °C');setpoint.className='virtual-setpoint';
+   card.append(setpoint,el('small','Retour de consigne · 2/'+index+'/4'));
+   const controls=el('div','');controls.className='room-controls';
+   const target=el('span',formatNumber(heat.setpoint,1)+' °C');target.className='virtual-setpoint-control';
+   controls.append(makeButton('−',()=>changeSetpoint(index,-.5)),target,makeButton('+',()=>changeSetpoint(index,.5)));
+   card.append(controls);
+   const valve=el('p','Ouverture de vanne · '+formatNumber(heat.valve)+' %');valve.className='virtual-status virtual-valve';
+   const track=el('div','');track.className='valve-track';track.setAttribute('role','meter');track.setAttribute('aria-label','Ouverture de vanne');track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');track.setAttribute('aria-valuenow',String(Math.round(heat.valve)));
+   const fill=el('div','');fill.className='valve-fill';fill.style.width=heat.valve+'%';track.append(fill);card.append(valve,track,el('small','Retour vanne · 2/'+index+'/3'));
+   const state=el('p','État thermique : '+(heat.valve>0?'chauffage demandé':'vanne fermée'));state.className='virtual-heat-state';card.append(state);
+   const note=el('p','Température et réaction de la vanne simulées localement.');note.className='thermal-note';card.append(note)
+  }
+  cards.append(card)
+ })
+}
+function departureBalance(){
+ const {lights,shutters}=occupancy.departure;
+ return lights.size+'/5 lampes éteintes · '+shutters.size+'/4 volets fermés (retours confirmés)'
+}
+function renderVirtualGlobal(){
+ const controls=byId('virtual-global');controls.replaceChildren();
+ controls.append(makeButton('Départ maison',depart),makeButton('Retour en présence',()=>{
+  occupancy.away=false;occupancy.departure=null;
+  logTelegram('Toutes pièces','2/3/0','Mode économie général','0 · Présence');
+  virtual.heating.forEach((_,index)=>updateValve(index,true));render()
+ }));
+ if(occupancy.departure){const balance=el('span',departureBalance());balance.id='departure-balance';balance.setAttribute('role','status');controls.append(balance)}
+ if(tab!==1)return;
+ controls.append(el('strong','Commandes générales des volets :'));
+ controls.append(makeButton('Tout monter',()=>moveAllShutters('up')));
+ controls.append(makeButton('Tout descendre',()=>moveAllShutters('down'),'primary'));
+ controls.append(makeButton('Arrêter tout',stopAllShutters))
+}
+function renderVirtualJournal(){
+ const rows=byId('journal-rows');rows.replaceChildren();
+ for(const entry of virtual.log){
+  const tr=el('tr','');
+  for(const text of [entry.time,entry.room,entry.address,entry.func,entry.value]){
+   const cell=el('td',text);if(text===entry.time)cell.className='journal-time';tr.append(cell)
+  }
+  rows.append(tr)
+ }
+}
+function updateLightCard(index){
+ const card=document.querySelector('[data-light-index="'+index+'"]');if(!card)return;
+ const light=virtual.lights[index],lamp=card.querySelector('.lamp-indicator'),addresses=lightAddresses(index);
+ lamp.className='lamp-indicator '+(light.on?'on':'off');lamp.setAttribute('aria-label',light.on?'Lampe allumée':'Lampe éteinte');
+ card.querySelector('.virtual-light-state').textContent=light.on?'Allumé':'Éteint';
+ const button=card.querySelector('.pushbutton');button.textContent=light.pending?'Actionneur…':'Poussoir · '+(light.on?'Éteindre':'Allumer');button.disabled=light.pending;
+ const remaining=light.expiresAt?Math.max(0,light.expiresAt-Date.now()):light.remainingMs;
+ card.querySelector('.virtual-countdown').textContent=light.on?'Extinction automatique dans '+formatCountdown(remaining):'Temporisation inactive'
+}
+function updateShutterCard(index){
+ const card=document.querySelector('[data-shutter-index="'+index+'"]');if(!card)return;
+ const shutter=virtual.shutters[index];
+ card.querySelector('.window-view').style.setProperty('--shade',shutter.position+'%');
+ card.querySelector('.virtual-position').textContent='Fermeture : '+formatNumber(shutter.position)+' %';
+ card.querySelector('.virtual-motion').textContent=shutter.direction?(shutter.direction==='down'?'Descente en cours':'Montée en cours'):'À l’arrêt'
+}
+function updateHeatCard(index){
+ const card=document.querySelector('[data-heat-index="'+index+'"]');if(!card)return;
+ const heat=virtual.heating[index];
+ card.querySelector('.virtual-temperature').textContent=formatNumber(heat.temperature,1)+' °C';
+ card.querySelector('.virtual-setpoint').textContent='Consigne · '+formatNumber(heat.setpoint,1)+' °C';
+ card.querySelector('.virtual-setpoint-control').textContent=formatNumber(heat.setpoint,1)+' °C';
+ card.querySelector('.virtual-valve').textContent='Ouverture de vanne · '+formatNumber(heat.valve)+' %';
+ const meter=card.querySelector('[role="meter"]');meter.setAttribute('aria-valuenow',String(Math.round(heat.valve)));
+ card.querySelector('.valve-fill').style.width=heat.valve+'%';
+ card.querySelector('.virtual-heat-state').textContent='État thermique : '+(heat.valve>0?'chauffage demandé':'vanne fermée')
+}
+function formatCountdown(milliseconds){
+ const seconds=Math.ceil(milliseconds/1000);return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')
+}
+function scheduleVirtual(callback,delay){
+ return setVirtualTimeout(()=>{callback();render()},delay)
+}
+function pressLight(index,requested){
+ const light=virtual.lights[index];if((light.pending&&requested===undefined)||!virtual.active)return;
+ const addresses=lightAddresses(index),target=requested??!light.on;
+ const sequence=light.sequence=(light.sequence||0)+1;
+ logTelegram(rooms[0][index],addresses.command,'Commande poussoir',target?'1 · Allumer':'0 · Éteindre');
+ light.pending=true;
+ if(!target){
+  if(light.expiryHandle!==null){clearTimeout(light.expiryHandle);virtual.timeouts.delete(light.expiryHandle);light.expiryHandle=null}
+  light.expiresAt=null;light.remainingMs=0
+ }
+ render();
+ scheduleVirtual(()=>{
+  if(light.sequence!==sequence)return;
+  light.pending=false;light.on=target;
+  if(target){light.remainingMs=120000;startLightExpiry(index)}
+  else{light.expiresAt=null;light.remainingMs=0}
+  logTelegram(rooms[0][index],addresses.status,'Retour d’état actionneur',target?'1 · Allumé':'0 · Éteint')
+ },250)
+}
+function startLightExpiry(index){
+ const light=virtual.lights[index];if(!virtual.active||!light.on||light.remainingMs<=0)return;
+ light.expiresAt=Date.now()+light.remainingMs;
+ light.expiryHandle=setVirtualTimeout(()=>{
+  light.expiryHandle=null;light.on=false;light.expiresAt=null;light.remainingMs=0;
+  logTelegram(rooms[0][index],lightAddresses(index).status,'Retour d’état · extinction temporisée','0 · Éteint après 2 min')
+ },light.remainingMs)
+}
+function tickLightTimers(){
+ if(virtual.active&&source.value==='virtual')virtual.lights.forEach((_,index)=>updateLightCard(index))
+}
+function startShutter(index,direction,logCommand=true){
+ if(!virtual.active)return;
+ const shutter=virtual.shutters[index];
+ if(logCommand)logTelegram(rooms[1][index],'1/'+index+'/0','Commande Montée/Descente',direction==='down'?'1 · Descendre':'0 · Monter');
+ shutter.target=direction==='down'?100:0;shutter.direction=direction;shutter.lastUpdate=Date.now();shutter.lastReported=Math.floor(shutter.position/10)*10;
+ ensureShutterTimer();render()
+}
+function ensureShutterTimer(){
+ if(virtual.shutterInterval===null)virtual.shutterInterval=setInterval(tickShutters,100)
+}
+function tickShutters(){
+ if(!virtual.active||source.value!=='virtual')return;
+ const now=Date.now(),changed=[];
+ virtual.shutters.forEach((shutter,index)=>{
+  if(!shutter.direction)return;
+  const elapsed=Math.max(0,now-shutter.lastUpdate);shutter.lastUpdate=now;
+  const previous=shutter.position;
+  shutter.position=shutter.direction==='down'?Math.min(shutter.target,previous+elapsed*.02):Math.max(shutter.target,previous-elapsed*.02);
+  const reported=Math.floor(shutter.position/10)*10;
+  if(reported!==shutter.lastReported){
+   shutter.lastReported=reported;
+   logTelegram(rooms[1][index],'1/'+index+'/3','Retour progressif de position',formatNumber(shutter.position)+' % fermé')
+  }
+  if(shutter.position===shutter.target){
+   shutter.direction=null;
+   logTelegram(rooms[1][index],'1/'+index+'/3','Retour de position final',formatNumber(shutter.position)+' % fermé');
+  }
+  if(shutter.position!==previous)changed.push(index)
+ });
+ if(!virtual.shutters.some(shutter=>shutter.direction)&&virtual.shutterInterval!==null){clearInterval(virtual.shutterInterval);virtual.shutterInterval=null}
+ if(source.value==='virtual')changed.forEach(updateShutterCard)
+}
+function stopShutter(index){
+ if(!virtual.active)return;
+ const shutter=virtual.shutters[index],wasMoving=Boolean(shutter.direction);
+ logTelegram(rooms[1][index],'1/'+index+'/1','Commande Arrêt','1 · Arrêter');
+ shutter.direction=null;
+ if(wasMoving)logTelegram(rooms[1][index],'1/'+index+'/3','Retour de position à l’arrêt',formatNumber(shutter.position)+' % fermé');
+ if(!virtual.shutters.some(item=>item.direction)&&virtual.shutterInterval!==null){clearInterval(virtual.shutterInterval);virtual.shutterInterval=null}
+ render()
+}
+function moveAllShutters(direction){
+ if(!virtual.active)return;
+ logTelegram('Toutes pièces','1/4/0','Commande générale · '+(direction==='down'?'descente':'montée'),direction==='down'?'1 · Descendre':'0 · Monter');
+ virtual.shutters.forEach((_,index)=>startShutter(index,direction,false))
+}
+function stopAllShutters(){
+ if(!virtual.active)return;
+ logTelegram('Toutes pièces','1/4/1','Commande générale · arrêt','1 · Arrêter tout');
+ virtual.shutters.forEach((shutter,index)=>{
+  if(shutter.direction){shutter.direction=null;logTelegram(rooms[1][index],'1/'+index+'/3','Retour de position à l’arrêt',formatNumber(shutter.position)+' % fermé')}
+ });
+ if(virtual.shutterInterval!==null){clearInterval(virtual.shutterInterval);virtual.shutterInterval=null}
+ render()
+}
+function effectiveHeatSetpoint(index){
+ const setpoint=virtual.heating[index].setpoint;
+ return occupancy.away?Math.min(16,setpoint):setpoint
+}
+function valveDemand(index){
+ const heat=virtual.heating[index];
+ return Math.max(0,Math.min(100,Math.round((effectiveHeatSetpoint(index)-heat.temperature)*45)))
+}
+function updateValve(index,force=false){
+ const heat=virtual.heating[index],target=valveDemand(index);
+ if(heat.pending||target===heat.valve||(!force&&Math.abs(target-heat.valve)<8))return;
+ heat.pending=true;
+ logTelegram(rooms[2][index],'2/'+index+'/0','Commande de sortie chauffage',formatNumber(target)+' %');
+ scheduleVirtual(()=>{
+  heat.pending=false;heat.valve=target;
+  logTelegram(rooms[2][index],'2/'+index+'/3','Retour d’ouverture de vanne',formatNumber(target)+' %')
+ },220)
+}
+function changeSetpoint(index,change){
+ if(!virtual.active)return;
+ const heat=virtual.heating[index],target=Math.max(15,Math.min(30,Math.round((heat.setpoint+change)*10)/10));
+ if(target===heat.setpoint)return;
+ heat.setpoint=target;
+ logTelegram(rooms[2][index],'2/'+index+'/2','Commande de consigne',formatNumber(target,1)+' °C');
+ updateValve(index,true);render();
+ scheduleVirtual(()=>logTelegram(rooms[2][index],'2/'+index+'/4','Retour de consigne',formatNumber(target,1)+' °C'),180)
+}
+function tickHeating(){
+ if(!virtual.active||source.value!=='virtual')return;
+ virtual.heating.forEach((heat,index)=>{
+  const target=effectiveHeatSetpoint(index),difference=target-heat.temperature;
+  if(difference>0&&heat.valve>0){
+   heat.temperature=Math.min(target,heat.temperature+Math.min(difference,Math.max(.02,heat.valve/100*.12)));
+   const rounded=Math.round(heat.temperature*10)/10;
+   if(rounded!==heat.lastReported){heat.lastReported=rounded;logTelegram(rooms[2][index],'2/'+index+'/1','Retour température mesurée',formatNumber(rounded,1)+' °C')}
+  }
+  updateValve(index);updateHeatCard(index)
+ });
+}
+function activateVirtual(){
+ if(virtual.active)return;
+ virtual.active=true;
+ virtual.lights.forEach((light,index)=>{if(light.on&&light.remainingMs>0)startLightExpiry(index)});
+ virtual.lightInterval=setInterval(tickLightTimers,1000);
+ virtual.heatingInterval=setInterval(tickHeating,1000)
+}
+function pauseVirtual(){
+ if(!virtual.active)return;
+ virtual.active=false;const now=Date.now();
+ virtual.lights.forEach(light=>{
+  if(light.expiresAt){light.remainingMs=Math.max(0,light.expiresAt-now);light.expiresAt=null}
+  light.pending=false;light.expiryHandle=null
+ });
+ virtual.timeouts.forEach(handle=>clearTimeout(handle));virtual.timeouts.clear();
+ clearInterval(virtual.lightInterval);clearInterval(virtual.shutterInterval);clearInterval(virtual.heatingInterval);
+ virtual.lightInterval=null;virtual.shutterInterval=null;virtual.heatingInterval=null;
+ virtual.shutters.forEach(shutter=>shutter.direction=null);
+ virtual.heating.forEach(heat=>{heat.pending=false})
+}
+function simulate(){values={};for(const [a,p] of Object.entries(points)){if(a===gasAddress||!p.links.length)continue;const i=Number(a[2])+Number(a[4])+step;
+ values[a]=p.dpt==='DPST-9-1'?19+(i%7)*0.5:p.dpt==='DPST-5-1'?(i*15)%101:i%2}render()}
+function simulateCommand(address,value,label){
+ if(source.value!=='demo')return;
+ const [group,room,object]=address.split('/');
+ if(group==='0')values['0/'+room+'/'+(room==='0'?'2':'1')]=value?1:0;
+ else if(group==='1'){
+  const positionAddress='1/'+room+'/3';
+  const position=Number(values[positionAddress]);
+  values[positionAddress]=Math.max(0,Math.min(100,(Number.isFinite(position)?position:50)+(value?25:-25)));
+ }else if(group==='2'&&object==='0')values['2/'+room+'/3']=value;
+ else if(group==='2'&&object==='2')values['2/'+room+'/4']=value;
+ byId('feedback').textContent=label+' · démonstration mise à jour.';
+ render();
+}
+let pollSequence=0;
+async function poll(){
+ if(source.value!=='live')return;
+ const sequence=++pollSequence;
+ try{
+  const response=await fetch('/api/etat',{cache:'no-store',signal:AbortSignal.timeout(1200)});
+  if(!response.ok)throw Error();
+  const data=await response.json();
+  if(sequence!==pollSequence)return;
+  values=data.values;gas=data.gas;
+  liveStatus=data.status+' · '+data.count+' télégramme(s) reconnu(s)';
+ }catch{
+  if(sequence!==pollSequence)return;
+  liveStatus='Service local indisponible';values={};
+ }
+ render()
+}
+sections.forEach((s,i)=>{const b=el('button',s);b.onclick=()=>{tab=i;render()};document.querySelector('nav').append(b)});
+let activeSource=source.value;
+source.onchange=()=>{
+ const next=source.value;
+ if(activeSource==='virtual'&&next!=='virtual')pauseVirtual();
+ if(next==='virtual')activateVirtual();
+ activeSource=next;step=0;values={};pollSequence++;gasError='';byId('feedback').textContent='';
+ if(next==='demo')simulate();else{render();poll()}
+};
+byId('next').onclick=()=>{step++;simulate()};render();poll();setInterval(poll,1500);
+</script></html>
